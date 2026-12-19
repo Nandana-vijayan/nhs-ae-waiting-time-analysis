@@ -53,7 +53,7 @@ This project answers the questions a regional performance team or an ICB analyst
 | ![Regional performance](outputs/charts/01_regional_4hr_performance.png) | ![Funnel plot](outputs/charts/02_funnel_plot_type1_eds.png) |
 | ![Pareto](outputs/charts/03_breach_pareto.png) | ![Scenarios](outputs/charts/04_target_scenarios.png) |
 
-## Power BI dashboard
+## 3b. Power BI dashboard
 
 An interactive four-page Power BI report built on the same NHS England June 2026 A&E data.
 
