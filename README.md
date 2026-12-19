@@ -3,7 +3,7 @@
 **End-to-end SQL analysis of 2.4 million A&E attendances across 192 NHS organisations, June 2026.**
 Raw NHS England CSV → validated star schema → window-function rankings → statistical outlier detection → target scenario modelling → dashboard-ready outputs.
 
-`SQL (SQLite)` · `Window functions` · `CTEs & recursive CTEs` · `Data modelling` · `Data quality testing` · `Funnel plots` · `Python` · `Power BI / Excel ready`
+`SQL (SQLite)` · `Window functions` · `CTEs & recursive CTEs` · `Data modelling` · `Data quality testing` · `Funnel plots` · `Python` · `Power BI` · `DAX` · `Power Query` · `Excel`
 
 ---
 
@@ -52,6 +52,25 @@ This project answers the questions a regional performance team or an ICB analyst
 |---|---|
 | ![Regional performance](outputs/charts/01_regional_4hr_performance.png) | ![Funnel plot](outputs/charts/02_funnel_plot_type1_eds.png) |
 | ![Pareto](outputs/charts/03_breach_pareto.png) | ![Scenarios](outputs/charts/04_target_scenarios.png) |
+
+## Power BI dashboard
+
+An interactive four-page Power BI report built on the same NHS England June 2026 A&E data.
+
+| Page | What it shows |
+|---|---|
+| **1. NHS Overview** | National Type 1 attendance and waiting-time KPIs, regional comparison, an NHS region slicer and the count of organisations reporting Type 1 activity |
+| **2. Organisation Details** | Organisation-level attendances and waiting times compared with the national rate, with conditional formatting and regional filtering |
+| **3. Hospital Performance** | Drill-through to any NHS organisation: dynamic title, hospital KPIs, national benchmarks and percentage-point difference from the national rate |
+| **4. Attendance vs Waiting Time** | Scatter chart of attendance volume against % over 4 hours, with a national benchmark, trend line and a Pearson correlation calculated in DAX |
+
+**Power BI skills:** Power Query (CSV import, data types, filtering) · DAX (`SUM`, `DIVIDE`, `CALCULATE`, `REMOVEFILTERS`, `DISTINCTCOUNT`, `SELECTEDVALUE`, iterator functions) · slicers, drill-through and tooltips · KPI cards, conditional formatting and benchmarking
+
+**Finding:** across the 121 organisations with Type 1 activity, the correlation between attendance volume and the share waiting over 4 hours is very weak (**r = −0.094**). This does not establish causation.
+
+**Files:** [`NHS_AE_PowerBI_Dashboard.pbix`](NHS_AE_PowerBI_Dashboard.pbix) (editable report) · [`NHS_AE_PowerBI_Dashboard.pdf`](NHS_AE_PowerBI_Dashboard.pdf) (four-page PDF export)
+
+**To open and refresh:** open the `.pbix` in Power BI Desktop. If refresh fails, open Power Query and point the Source step at `data/raw/ae_attendances_june_2026.csv` in this repo, then choose Close & Apply. Power Query excludes the national TOTAL row to prevent double counting.
 
 ## 4. Data model
 
