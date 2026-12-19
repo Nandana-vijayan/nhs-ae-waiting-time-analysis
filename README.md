@@ -1,153 +1,172 @@
+# NHS England A&E Performance Analysis (SQL)
 
-# NHS England A&E Waiting Time Analysis — June 2026
+**End-to-end SQL analysis of 2.4 million A&E attendances across 192 NHS organisations, June 2026.**
+Raw NHS England CSV → validated star schema → window-function rankings → statistical outlier detection → target scenario modelling → dashboard-ready outputs.
 
-## Project Overview
+`SQL (SQLite)` · `Window functions` · `CTEs & recursive CTEs` · `Data modelling` · `Data quality testing` · `Funnel plots` · `Python` · `Power BI / Excel ready`
 
-This project analyses NHS England Accident & Emergency (A&E) attendance and waiting-time data for June 2026 using SQL.
+---
 
-The analysis focuses on Type 1 A&E attendances and regional differences in the proportion exceeding four hours.
+## 1. Business problem
 
-## Tools Used
+NHS England measures urgent care with the **4-hour A&E standard**: the share of patients admitted, transferred or discharged within 4 hours of arrival. The constitutional standard is 95%. The operational targets are **78% (March 2026)** and **82% (March 2027)**.
 
-- SQLite
-- DB Browser for SQLite
-- SQL
-- Microsoft Excel — Regional waiting-time visualisation
-- Power BI Desktop
-- Power Query
-- DAX
+This project answers the questions a regional performance team or an ICB analyst would be asked:
 
-## Dataset
+| # | Stakeholder question | Script |
+|---|---|---|
+| Q1 | How far is England from each target, for all A&E types and for major EDs (Type 1)? | `03` |
+| Q2–Q3 | Which regions perform worst, and how many extra patients would each need to see within 4 hours? | `03` |
+| Q4–Q6 | How does each ED rank nationally and within its region? Who are the top and bottom 3? | `04` |
+| Q7 | Are breaches concentrated in a few EDs (Pareto)? | `04` |
+| Q8–Q9 | Which EDs are *genuine* statistical outliers rather than small and noisy? | `05` |
+| Q10 | Does ED size or admission rate explain performance? | `05` |
+| Q11–Q13 | Where are 12-hour trolley waits worst? Which EDs are under the most combined pressure? | `06` |
+| Q14–Q15 | What breach reduction would reach 78% and 82%? Which providers matter most? | `08` |
 
-Source: NHS England — A&E Attendances and Emergency Admissions, June 2026.
+## 2. Key findings
 
-The dataset contains 193 records, including one national summary row and 192 organisation-level records across seven NHS regions.
+| Metric | Value |
+|---|---|
+| England, all A&E types, % within 4h | **75.03%**, 2.97 pp below the 78% target and 6.97 pp below 82% |
+| England, Type 1 major EDs, % within 4h | **61.00%** |
+| Extra patients needed within 4h to reach 78% / 82% | **72,420 / 169,941** in the month |
+| Best / worst region (all types) | London **77.56%** / South West **70.93%** |
+| Type 1 EDs rated Green (≥ 82%) | **10 of 121** (8%); South West and London have none |
+| Patients waiting 12h+ from decision to admit | **49,466**; Midlands alone accounts for 25.3% |
 
-[Official NHS England A&E dataset — June 2026](https://www.england.nhs.uk/statistics/statistical-work-areas/ae-waiting-times-and-activity/ae-attendances-and-emergency-admissions-2026-27/)
+**What the analysis shows**
 
-## Data Quality Checks
+1. **No region meets 78%.** London (77.6%) is closest. The South West is 4.1 pp below England and has the lowest Type 1 performance (54.9%).
+2. **The problem is in major EDs.** Type 1 departments see 61% of patients but generate **94.7% of all 4-hour breaches**. UTCs, MIUs and walk-in centres see 96.7% of patients within 4 hours.
+3. **Breaches are widespread, not concentrated.** It takes 39 EDs (32%) to account for half of all breaches and 78 EDs (64%) for 80%. Fixing a handful of "problem sites" cannot hit the target. Improvement has to be system-wide.
+4. **Funnel plot, adjusted for overdispersion (φ = 5.85):** 52 EDs sit below the 99.8% control limit, which is beyond normal variation. The only z-score outliers (|z| > 2) are three specialist children's trusts, all on the high side. Sheffield Children's (90.8%) is the only IQR outlier.
+5. **Size does not explain performance** (Pearson r = 0.09). Bed pressure is a stronger signal: EDs with more admissions waiting 12h+ tend to perform worse (r = −0.24).
+6. **Scenario modelling.** A **15% breach reduction at every provider** reaches 78%. Reaching 82% needs **30%**. Alternatively, lifting just the **19 highest-impact providers** to 82% would take England past 78%.
 
-The analysis checks for missing values, zero and negative attendance counts, invalid waiting-time counts, and organisation-code completeness.
+> These are descriptive findings from a single month of published data. They show *where* performance differs, not *why*.
 
-## Key Findings
+## 3. Visuals
 
-- Total Type 1 A&E attendances: **1,459,491**
-- Attendances exceeding four hours: **569,187**
-- National percentage exceeding four hours: **39.00%**
-- Highest regional percentage: **South West (45.15%)**
-- Lowest regional percentage: **South East (36.59%)**
-- Difference between highest and lowest: **8.56 percentage points**
+| | |
+|---|---|
+| ![Regional performance](outputs/charts/01_regional_4hr_performance.png) | ![Funnel plot](outputs/charts/02_funnel_plot_type1_eds.png) |
+| ![Pareto](outputs/charts/03_breach_pareto.png) | ![Scenarios](outputs/charts/04_target_scenarios.png) |
 
+## 4. Data model
 
-### Regional Waiting-Time Comparison
+The raw CSV is loaded unchanged into a staging table. SQL then cleans, types and models it into a star schema, with a semantic view that defines every KPI once.
 
-| NHS Region | Total Type 1 Attendances | Over 4 Hours | Percentage Over 4 Hours |
-|---|---:|---:|---:|
-| South West | 132,047 | 59,620 | 45.15% |
-| North West | 207,819 | 86,577 | 41.66% |
-| Midlands | 277,940 | 111,669 | 40.18% |
-| London | 238,284 | 88,697 | 37.22% |
-| North East and Yorkshire | 233,419 | 86,695 | 37.14% |
-| East of England | 157,503 | 58,193 | 36.95% |
-| South East | 212,479 | 77,736 | 36.59% |
+```mermaid
+erDiagram
+    dim_region   ||--o{ dim_provider    : contains
+    dim_provider ||--o{ fact_ae_monthly : reports
+    dim_region {
+        int  region_id PK
+        text region_name
+        text region_label
+    }
+    dim_provider {
+        text org_code PK
+        text org_name
+        int  region_id FK
+        text org_category
+        text service_model
+    }
+    fact_ae_monthly {
+        text period_start PK
+        text org_code PK
+        int  att_t1
+        int  over4h_t1
+        int  dta_wait_12h_plus
+        int  emerg_adm_t1
+    }
+    ref_target {
+        text target_code PK
+        real pct_within_4h
+    }
+```
 
+```
+stg_ae_raw (raw CSV, TEXT)  ──►  dim_region, dim_provider, fact_ae_monthly   (typed, constrained)
+                            ──►  ref_published_total                          (NHS TOTAL row, for reconciliation)
+                                        │
+                                        ▼
+                              vw_provider_metrics  (semantic layer: one KPI definition)
+                                        │
+        ┌───────────────┬───────────────┼────────────────┬──────────────────┐
+ vw_region_summary  vw_provider_scorecard  vw_funnel_plot  vw_breach_pareto  vw_target_scenarios
+                                        │
+                                        ▼
+                         outputs/tables/*.csv  →  Power BI / Tableau / Excel
+```
 
-### Analysis and Interpretation
+## 5. SQL techniques demonstrated
 
-The analysis found that **39.00% of Type 1 A&E attendances in England exceeded four hours** in June 2026, representing 569,187 out of 1,459,491 attendances.
+| Technique | Where |
+|---|---|
+| ELT staging, typed DDL, `PRIMARY KEY` / `FOREIGN KEY` / `CHECK` constraints, indexes | `00` |
+| **Recursive CTE** (title-casing strings; generating a scenario grid) | `00`, `08` |
+| Conditional aggregation (pivot) and `UNION ALL` (unpivot) | `01`, `02` |
+| Automated **data-quality test suite** with PASS/WARN/FAIL and reconciliation to published totals | `02` |
+| `ROW_NUMBER` duplicate detection, `GLOB` pattern validation | `02` |
+| Parameter table + `CROSS JOIN` (targets are never hard-coded) | `03`, `07`, `08` |
+| **Window functions:** `RANK`, `DENSE_RANK`, `ROW_NUMBER`, `NTILE`, `PERCENT_RANK`, `CUME_DIST` | `04`, `06` |
+| **Window functions:** `LAG`, `LEAD`, `FIRST_VALUE`, `LAST_VALUE` with explicit `ROWS BETWEEN` frames | `04` |
+| Named `WINDOW` clause; top-N per group without `QUALIFY` | `04` |
+| Running totals and Pareto analysis | `04`, `08` |
+| Median without a `MEDIAN()` function | `04` |
+| **Funnel plot control limits** with Spiegelhalter overdispersion adjustment | `05` |
+| Standard deviation, z-scores, IQR outliers and Pearson correlation in pure SQL | `05` |
+| Weighted composite index from percentile ranks | `06` |
+| Layered views (semantic layer → reporting views), RAG status logic | `00`, `07` |
+| What-if scenario modelling | `08` |
 
-The **South West recorded the highest percentage (45.15%)** of Type 1 attendances exceeding four hours, despite having the lowest total Type 1 attendance count among the seven regions, while the **South East recorded the lowest (36.59%)**, a difference of 8.56 percentage points.
+## 6. Project structure
 
-Although the Midlands recorded the highest number of attendances exceeding four hours (111,669), the South West had the highest proportion. This highlights why percentage-based comparisons are important when analysing regions with different attendance volumes.
+```
+NHS_SQL_Portfolio/
+├── data/raw/ae_attendances_june_2026.csv   # NHS England source file (unchanged)
+├── sql/
+│   ├── 00_build_data_model.sql             # staging → star schema → semantic view
+│   ├── 01_data_exploration.sql
+│   ├── 02_data_quality_checks.sql          # DQ scorecard + reconciliation
+│   ├── 03_waiting_time_analysis.sql        # national & regional vs targets
+│   ├── 04_window_functions_provider_ranking.sql
+│   ├── 05_statistical_analysis.sql         # funnel plot, z-scores, IQR, correlation
+│   ├── 06_patient_flow_admissions.sql      # 12h trolley waits, pressure index
+│   ├── 07_reporting_views.sql              # dashboard-ready provider scorecard
+│   └── 08_target_scenario_modelling.sql    # recursive-CTE what-if scenarios
+├── python/
+│   ├── run_pipeline.py                     # rebuilds everything from the CSV
+│   └── make_charts.py
+├── outputs/
+│   ├── tables/                             # CSV exports for Power BI / Excel
+│   └── charts/
+├── archive/v1/                             # first version of this project
+└── nhs_ae_analysis.db                      # built SQLite database
+```
 
-These findings identify regional differences in waiting times but do not establish the reasons behind them. Further analysis would be needed to investigate possible contributing factors.
+## 7. How to run
 
+```bash
+python python/run_pipeline.py          # build the database, run all SQL, export CSVs
+python python/run_pipeline.py --show   # same, and print every query result
+python python/make_charts.py           # regenerate charts (needs matplotlib)
+```
 
-## Regional Waiting-Time Visualisation
+Or open `nhs_ae_analysis.db` in **DB Browser for SQLite** and run any script in `sql/` (run `00` first). Requires SQLite 3.35+ for window and math functions.
 
-![NHS England Type 1 A&E regional waiting-time comparison, June 2026](nhs_ae_regional_waiting_times.png)
+## 8. Data and assumptions
 
-## Power BI Dashboard
+- **Source:** NHS England, *A&E Attendances and Emergency Admissions*, June 2026 (revised), provider-level CSV. 193 rows: 192 organisations plus a national TOTAL row.
+- The TOTAL row is kept out of the fact table to avoid double counting. It is used to **reconcile all 18 measures**, and all of them match exactly.
+- **All types** = Type 1 + Type 2 + Other departments, including booked appointments. This matches NHS England's headline 4-hour basis.
+- Provider-level rankings use **Type 1 EDs only** (121 trusts), so that like is compared with like.
+- `org_category` is inferred from ODS code patterns, so it is an approximation.
+- Targets live in `ref_target`. Check the latest NHS England planning guidance before quoting them.
+- **Limitation:** this is a single month. The schema already supports multiple periods (`period_start` is part of the key). Adding more months would allow `LAG()`-based month-on-month trends and SPC charts.
 
-An interactive four-page Power BI report was developed using the NHS England June 2026 A&E dataset.
+## 9. What changed from v1
 
-### Dashboard Pages
-
-**1. NHS Overview**
-- National Type 1 attendance and waiting-time KPIs
-- Regional waiting-time comparison
-- Interactive NHS region slicer
-- Count of organisations reporting Type 1 activity
-
-**2. Organisation Details**
-- Organisation-level attendance and waiting-time analysis
-- Comparison against the national waiting-time rate
-- Conditional formatting and regional filtering
-
-**3. Hospital Performance**
-- Drillthrough to individual NHS organisations
-- Dynamic organisation names
-- Hospital KPIs and national benchmarks
-- Percentage-point differences from the national rate
-
-**4. Attendance vs Waiting Time**
-- Scatter chart comparing attendance volume and waiting-time percentage
-- National benchmark and trend line
-- Pearson correlation coefficient calculated using DAX
-
-### Power BI Skills Demonstrated
-
-- Power Query: CSV import, data types and filtering
-- DAX: SUM, DIVIDE, CALCULATE, REMOVEFILTERS, DISTINCTCOUNT, SELECTEDVALUE and iterator functions
-- Interactive slicers, drillthrough and tooltips
-- KPI cards, conditional formatting and benchmarking
-- Correlation analysis and data interpretation
-
-### Additional Finding
-
-The Pearson correlation between Type 1 attendance volume and the percentage exceeding four hours was **r = -0.094**, indicating a very weak negative linear relationship across 121 organisations with Type 1 activity.
-
-This finding does not establish causation.
-
-### Power BI Project Files
-
-- `NHS_AE_PowerBI_Dashboard.pbix` — Editable Power BI report
-- `NHS_AE_PowerBI_Report.pdf` — Exported four-page report
-
-### Opening and Refreshing the Report
-
-1. Download and open the `.pbix` file in Power BI Desktop.
-2. Download the original NHS June 2026 CSV using the official dataset link above.
-3. If data refresh fails, open Power Query and update the Source step to the location of the downloaded CSV.
-4. Select Close & Apply and refresh the report.
-
-The Power Query transformations exclude the national TOTAL row to prevent double-counting.
-
-## Project Files
-
-- `01_data_exploration.sql` — Initial data exploration and dataset structure
-- `02_data_quality_checks.sql` — Missing values, invalid records and data validation
-- `03_waiting_time_analysis.sql` — National and regional waiting-time analysis
-- `nhs_ae_regional_visualisation.xlsx` — Editable Excel workbook containing the regional comparison chart
-- `nhs_ae_regional_waiting_times.png` — Regional waiting-time visualisation
-
-## Project Status
-
-Completed initial SQL analysis, data quality validation, Excel visualisation and a four-page interactive Power BI report using NHS England June 2026 A&E data.
-
-
-## How to Reproduce the Analysis
-
-1. Download the June 2026 A&E attendance CSV from the official NHS England dataset page.
-2. Open DB Browser for SQLite and create a new database.
-3. Import the CSV using File > Import > Table from CSV file.
-4. Name the imported table `nhs_ae_june_2026`.
-5. Ensure the first CSV row is used as the column headers.
-6. Verify that the imported table contains 193 records.
-7. Run the SQL scripts in the following order:
-   - `01_data_exploration.sql`
-   - `02_data_quality_checks.sql`
-   - `03_waiting_time_analysis.sql`
-
-The analysis excludes the national `TOTAL` summary row from calculations to avoid double-counting.
-
+v1 (in `archive/v1/`) had three scripts with basic `SUM`/`GROUP BY` queries on a single flat table. v2 adds a modelled, constrained schema; an automated DQ suite with reconciliation; window functions throughout; statistical outlier detection; scenario modelling; reusable views; a one-command reproducible pipeline; and BI-ready exports.

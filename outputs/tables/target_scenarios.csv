@@ -1,0 +1,12 @@
+breach_reduction_pct,breaches_avoided_all_types,projected_pct_all_types,projected_pct_type1,target_status
+0,0,75.03,61.0,Below 78%
+5,30439,76.28,62.95,Below 78%
+10,60879,77.53,64.9,Below 78%
+15,91318,78.78,66.85,Meets 78%
+20,121757,80.02,68.8,Meets 78%
+25,152196,81.27,70.75,Meets 78%
+30,182636,82.52,72.7,Meets 82%
+35,213075,83.77,74.65,Meets 82%
+40,243514,85.02,76.6,Meets 82%
+45,273953,86.27,78.55,Meets 82%
+50,304393,87.51,80.5,Meets 82%

@@ -1,0 +1,13 @@
+check_id,check_area,check_name,failed_rows,result
+1,Completeness,Raw rows loaded to fact table (raw - fact),0,PASS
+2,Completeness,Missing or blank organisation codes,0,PASS
+3,Completeness,Missing or blank organisation names,0,PASS
+4,Uniqueness,Duplicate organisation codes,0,PASS
+5,Validity,Non-numeric values in Type 1 attendance / breach columns,0,PASS
+6,Validity,Region names with leading/trailing whitespace (cleaned in model),168,WARN
+7,Validity,Period values not matching MSitAE-<MONTH>-<YYYY>,0,PASS
+8,Consistency,4h breaches greater than attendances (any department type),0,PASS
+9,Consistency,Type 1 emergency admissions greater than Type 1 attendances,0,PASS
+10,Consistency,Orphan fact rows (no matching provider),0,PASS
+11,Reconciliation,Measures not matching the published national TOTAL,0,PASS
+12,Coverage,"Organisations reporting no activity at all (kept, flagged)",14,WARN

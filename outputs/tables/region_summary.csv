@@ -1,0 +1,8 @@
+region,type1_eds,att_all,pct_of_national_attendances,pct_of_national_breaches,pct_within4h_all,pct_within4h_t1,diff_vs_england_pp,rank_all_types,rank_type1,waits_12h_plus,pct_adm_waiting_12h_plus,extra_patients_to_hit_82pct
+London,17,428463,17.6,15.8,77.56,62.78,2.53,1,4,8277,15.85,19012
+South East,17,370501,15.2,14.0,76.96,63.41,1.93,2,1,6877,11.16,18659
+North East and Yorkshire,22,385945,15.8,15.1,76.22,62.86,1.19,3,3,3237,4.73,22320
+East of England,13,243657,10.0,10.0,75.06,63.05,0.03,4,2,4617,10.23,16906
+Midlands,21,446529,18.3,19.3,73.63,59.82,-1.4,5,5,12503,16.69,37380
+North West,18,342577,14.1,15.3,72.87,58.34,-2.16,6,6,9748,16.55,31275
+South West,13,220351,9.0,10.5,70.93,54.85,-4.1,7,7,4207,11.46,24391
