@@ -57,6 +57,10 @@ This project answers the questions a regional performance team or an ICB analyst
 
 An interactive four-page Power BI report built on the same NHS England June 2026 A&E data.
 
+![Power BI dashboard – NHS Overview](outputs/charts/powerbi_overview.png)
+
+![Attendance vs waiting time](outputs/charts/powerbi_correlation.png)
+
 | Page | What it shows |
 |---|---|
 | **1. NHS Overview** | National Type 1 attendance and waiting-time KPIs, regional comparison, an NHS region slicer and the count of organisations reporting Type 1 activity |
