@@ -13,6 +13,9 @@ The analysis focuses on Type 1 A&E attendances and regional differences in the p
 - DB Browser for SQLite
 - SQL
 - Microsoft Excel — Regional waiting-time visualisation
+- Power BI Desktop
+- Power Query
+- DAX
 
 ## Dataset
 
@@ -64,6 +67,61 @@ These findings identify regional differences in waiting times but do not establi
 
 ![NHS England Type 1 A&E regional waiting-time comparison, June 2026](nhs_ae_regional_waiting_times.png)
 
+## Power BI Dashboard
+
+An interactive four-page Power BI report was developed using the NHS England June 2026 A&E dataset.
+
+### Dashboard Pages
+
+**1. NHS Overview**
+- National Type 1 attendance and waiting-time KPIs
+- Regional waiting-time comparison
+- Interactive NHS region slicer
+- Count of organisations reporting Type 1 activity
+
+**2. Organisation Details**
+- Organisation-level attendance and waiting-time analysis
+- Comparison against the national waiting-time rate
+- Conditional formatting and regional filtering
+
+**3. Hospital Performance**
+- Drillthrough to individual NHS organisations
+- Dynamic organisation names
+- Hospital KPIs and national benchmarks
+- Percentage-point differences from the national rate
+
+**4. Attendance vs Waiting Time**
+- Scatter chart comparing attendance volume and waiting-time percentage
+- National benchmark and trend line
+- Pearson correlation coefficient calculated using DAX
+
+### Power BI Skills Demonstrated
+
+- Power Query: CSV import, data types and filtering
+- DAX: SUM, DIVIDE, CALCULATE, REMOVEFILTERS, DISTINCTCOUNT, SELECTEDVALUE and iterator functions
+- Interactive slicers, drillthrough and tooltips
+- KPI cards, conditional formatting and benchmarking
+- Correlation analysis and data interpretation
+
+### Additional Finding
+
+The Pearson correlation between Type 1 attendance volume and the percentage exceeding four hours was **r = -0.094**, indicating a very weak negative linear relationship across 121 organisations with Type 1 activity.
+
+This finding does not establish causation.
+
+### Power BI Project Files
+
+- `NHS_AE_PowerBI_Dashboard.pbix` — Editable Power BI report
+- `NHS_AE_PowerBI_Report.pdf` — Exported four-page report
+
+### Opening and Refreshing the Report
+
+1. Download and open the `.pbix` file in Power BI Desktop.
+2. Download the original NHS June 2026 CSV using the official dataset link above.
+3. If data refresh fails, open Power Query and update the Source step to the location of the downloaded CSV.
+4. Select Close & Apply and refresh the report.
+
+The Power Query transformations exclude the national TOTAL row to prevent double-counting.
 
 ## Project Files
 
@@ -75,7 +133,7 @@ These findings identify regional differences in waiting times but do not establi
 
 ## Project Status
 
-Initial SQL exploration, quality checks, and regional waiting-time analysis completed. Further analysis and visualisations are planned.
+Completed initial SQL analysis, data quality validation, Excel visualisation and a four-page interactive Power BI report using NHS England June 2026 A&E data.
 
 
 ## How to Reproduce the Analysis
